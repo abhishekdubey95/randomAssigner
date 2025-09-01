@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Random Number Assignment</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    h1 {
+      margin-bottom: 24px;
+    }
+    .person-list {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 24px;
+      position: relative;
+      min-height: 200px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .person {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+      padding: 48px 48px;
+      text-align: center;
+      font-size: 2rem;
+      min-width: 160px;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+      transition: transform 0.7s cubic-bezier(.36,1.56,.64,1);
+    }
+    .person.animating {
+      position: absolute !important;
+      pointer-events: none;
+    }
+    .person.flip {
+      animation: flip 0.6s;
+    }
+    @keyframes flip {
+      0% { transform: rotateY(0deg); }
+      40% { transform: rotateY(90deg); }
+      60% { transform: rotateY(90deg); }
+      100% { transform: rotateY(0deg); }
+    }
+    .person.fadein {
+      animation: fadein-scale 0.7s;
+    }
+    @keyframes fadein-scale {
+      0% {
+        opacity: 0;
+        transform: scale(0.5);
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.1);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    .person.funky {
+      animation: funkywiggle 0.9s cubic-bezier(.36,1.56,.64,1);
+    }
+    @keyframes funkywiggle {
+      0% {
+        opacity: 0;
+        transform: scale(0.5) rotate(-10deg);
+      }
+      20% {
+        opacity: 1;
+        transform: scale(1.2) rotate(10deg);
+      }
+      40% {
+        transform: scale(0.95) rotate(-8deg);
+      }
+      60% {
+        transform: scale(1.05) rotate(8deg);
+      }
+      80% {
+        transform: scale(1.02) rotate(-4deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+    .person.shuffling {
+      transition: transform 0.7s cubic-bezier(.36,1.56,.64,1);
+      z-index: 2;
+    }
+    button {
+      padding: 20px 48px;
+      font-size: 2rem;
+      border: none;
+      border-radius: 10px;
+      background: #007bff;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 16px;
+      font-weight: bold;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    @media (max-width: 700px) {
+      .person-list {
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        min-height: unset;
+      }
+      .person {
+        min-width: 90vw;
+        max-width: 98vw;
+        min-height: 48px;
+        padding: 10px 0;
+        font-size: 1rem;
+      }
+      button {
+        width: 95vw;
+        font-size: 1rem;
+        padding: 10px 0;
+        margin-bottom: 8px;
+      }
+      h1 {
+        font-size: 1.1rem;
+        text-align: center;
+        margin-bottom: 12px;
+      }
+      body {
+        min-height: 100vh;
+        padding: 0;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="logo-container" style="width:100px; height:100px; margin: 24px auto 8px auto; background:#000; border-radius:16px; display:flex; align-items:center; justify-content:center;"></div>
+  <h1>Random Number Assigner</h1>
+  <div class="person-list" id="personList"></div>
+  <button onclick="assignRandomNumbers()">Reassign Numbers</button>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+  <script>
+    const persons = ['Sushil Dubey', 'Sunil Dubey', 'Arvind Dubey', 'Akhilesh Dubey', 'Abhishek Dubey'];
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+    function getRandomOffset(maxOffset = 120) {
+      const angle = Math.random() * 2 * Math.PI;
+      const radius = Math.random() * maxOffset;
+      return {
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius
+      };
+    }
+    function getBoxPositions(boxes) {
+      return boxes.map(box => {
+        const rect = box.getBoundingClientRect();
+        return {left: rect.left, top: rect.top};
+      });
+    }
+    function setBoxPositions(boxes, positions, containerRect) {
+      boxes.forEach((box, idx) => {
+        box.style.left = (positions[idx].left - containerRect.left) + 'px';
+        box.style.top = (positions[idx].top - containerRect.top) + 'px';
+      });
+    }
+    function clearBoxPositions(boxes) {
+      boxes.forEach(box => {
+        box.style.left = '';
+        box.style.top = '';
+      });
+    }
+    function animateShuffleSwap(personList, newOrder, callback) {
+      const boxes = Array.from(personList.children);
+      const containerRect = personList.getBoundingClientRect();
+      // Get initial positions
+      const startPositions = getBoxPositions(boxes);
+      // Set absolute positions
+      boxes.forEach(box => {
+        box.classList.add('animating');
+      });
+      setBoxPositions(boxes, startPositions, containerRect);
+      // Reorder DOM to new order
+      const newBoxes = [];
+      newOrder.forEach(person => {
+        const box = boxes.find(b => b.getAttribute('data-person') === person);
+        newBoxes.push(box);
+      });
+      newBoxes.forEach(box => personList.appendChild(box));
+      // Get end positions
+      const endPositions = getBoxPositions(newBoxes);
+      // Animate to new positions
+      setTimeout(() => {
+        setBoxPositions(newBoxes, endPositions, containerRect);
+        setTimeout(() => {
+          newBoxes.forEach(box => {
+            box.classList.remove('animating');
+          });
+          clearBoxPositions(newBoxes);
+          if (callback) callback();
+        }, 700);
+      }, 20);
+    }
+    function layoutBoxes(boxes, order) {
+      // Arrange boxes horizontally based on their order
+      const baseLeft = 0;
+      const gap = 24;
+      const boxWidth = 160 + 48 * 2; // min-width + padding left/right
+      boxes.forEach((box, idx) => {
+        box.style.left = (baseLeft + idx * (boxWidth + gap)) + 'px';
+        box.style.top = '0px';
+      });
+    }
+    function animateToNewOrder(boxes, oldOrder, newOrder, callback) {
+      // Map: person -> box
+      const personToBox = {};
+      oldOrder.forEach((person, idx) => {
+        personToBox[person] = boxes[idx];
+      });
+      // Compute new positions
+      const gap = 24;
+      const boxWidth = 160 + 48 * 2;
+      newOrder.forEach((person, idx) => {
+        const box = personToBox[person];
+        box.style.transform = `translateX(${(idx - oldOrder.indexOf(person)) * (boxWidth + gap)}px)`;
+      });
+      setTimeout(() => {
+        // Reset transforms and update DOM order
+        newOrder.forEach((person, idx) => {
+          const box = personToBox[person];
+          box.style.transform = '';
+        });
+        setTimeout(() => {
+          if (callback) callback();
+        }, 100);
+      }, 700);
+    }
+    function assignRandomNumbers() {
+      const numbers = shuffle([1, 2, 3, 4, 5].slice());
+      const personList = document.getElementById('personList');
+      personList.innerHTML = '';
+      persons.forEach((person, idx) => {
+        const div = document.createElement('div');
+        div.className = 'person fadein';
+        div.setAttribute('data-person', person);
+        div.innerHTML = `<strong>${person}</strong><br>Number: <span>${numbers[idx]}</span>`;
+        personList.appendChild(div);
+        setTimeout(() => {
+          div.classList.remove('fadein');
+        }, 700);
+      });
+    }
+    // Initial assignment
+    window.onload = () => {
+      // Lottie animation for logo
+      lottie.loadAnimation({
+        container: document.getElementById('logo-container'),
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        path: 'Home.json'
+      });
+      assignRandomNumbers();
+    };
+  </script>
+</body>
+</html>
